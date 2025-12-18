@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Jeu Plateforme Infini</title>
+
+  <style>
+    body {
+      margin: 0;
+      background: #87ceeb;
+      font-family: Arial, sans-serif;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      margin: auto;
+      background: #5c94fc;
+    }
+
+    .controls {
+      position: fixed;
+      bottom: 20px;
+      width: 100%;
+      display: flex;
+      justify-content: space-around;
+    }
+
+    button {
+      width: 80px;
+      height: 80px;
+      font-size: 20px;
+      border-radius: 50%;
+      border: none;
+      background: #fff;
+      opacity: 0.8;
+    }
+  </style>
+</head>
+
+<body>
+
+<canvas id="game" width="360" height="640"></canvas>
+
+<div class="controls">
+  <button id="left">⬅️</button>
+  <button id="jump">⬆️</button>
+  <button id="right">➡️</button>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const gravity = 0.6;
+let cameraY = 0;
+let score = 0;
+
+const player = {
+  x: 160,
+  y: 500,
+  w: 40,
+  h: 40,
+  vx: 0,
+  vy: 0,
+  speed: 3,
+  jumping: false
+};
+
+let platforms = [];
+
+// Création plateforme
+function createPlatform(y) {
+  return {
+    x: Math.random() * (canvas.width - 100),
+    y: y,
+    w: 100,
+    h: 20
+  };
+}
+
+// Plateformes initiales
+for (let i = 0; i < 10; i++) {
+  platforms.push(createPlatform(600 - i * 120));
+}
+
+function update() {
+  player.vy += gravity;
+  player.x += player.vx;
+  player.y += player.vy;
+
+  // Collisions plateformes
+  platforms.forEach(p => {
+    if (
+      player.x < p.x + p.w &&
+      player.x + player.w > p.x &&
+      player.y + player.h <= p.y + player.vy &&
+      player.y + player.h + player.vy >= p.y
+    ) {
+      player.vy = -12;
+      player.jumping = false;
+    }
+  });
+
+  // Défilement caméra
+  if (player.y < 200) {
+    const diff = 200 - player.y;
+    player.y = 200;
+    cameraY += diff;
+    score += Math.floor(diff);
+
+    platforms.forEach(p => p.y += diff);
+  }
+
+  // Supprimer anciennes plateformes
+  platforms = platforms.filter(p => p.y < canvas.height + 50);
+
+  // Générer nouvelles plateformes
+  while (platforms.length < 10) {
+    const highest = Math.min(...platforms.map(p => p.y));
+    platforms.push(createPlatform(highest - 120));
+  }
+
+  // Limites écran
+  if (player.x < 0) player.x = 0;
+  if (player.x + player.w > canvas.width)
+    player.x = canvas.width - player.w;
+
+  // Game over
+  if (player.y > canvas.height) {
+    alert("Game Over ! Score : " + score);
+    location.reload();
+  }
+
+  draw();
+  requestAnimationFrame(update);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Joueur
+  ctx.fillStyle = "red";
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+
+  // Plateformes
+  ctx.fillStyle = "green";
+  platforms.forEach(p => {
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+  });
+
+  // Score
+  ctx.fillStyle = "white";
+  ctx.font = "20px Arial";
+  ctx.fillText("Score : " + score, 10, 30);
+}
+
+// Contrôles tactiles
+document.getElementById("left").ontouchstart = () => player.vx = -player.speed;
+document.getElementById("right").ontouchstart = () => player.vx = player.speed;
+document.getElementById("left").ontouchend = () => player.vx = 0;
+document.getElementById("right").ontouchend = () => player.vx = 0;
+
+document.getElementById("jump").ontouchstart = () => {
+  if (!player.jumping) {
+    player.vy = -12;
+    player.jumping = true;
+  }
+};
+
+update();
+</script>
+
+</body>
+</html>
